@@ -15,7 +15,10 @@ export default async function handler(req: Request, res: Response) {
     const days = Number(req.query.days || 28);
     if (![7, 28, 90].includes(days)) return res.status(400).json({ error: 'Choose 7, 28, or 90 days.' });
     return res.json(await reports(days));
-  } catch {
+  } catch (error) {
+    // Operators need the cause; the message is logged, never sent to the client.
+    // Google client errors carry no credentials in their message.
+    console.error('[dashboard] request failed:', error instanceof Error ? `${error.name}: ${error.message}` : String(error));
     return res.status(503).json({ error: 'Dashboard data is unavailable. Check the server environment configuration.' });
   }
 }

@@ -28,7 +28,7 @@ const TARGETS = [
   },
   // ── public/ SVGs (path strings in code) ───────────────────────────────────
   {
-    src:  'client/public/the-set-cover.svg',
+    src:  'design-sources/the-set-cover.svg',
     dest: 'client/public/the-set-cover.webp',
     maxDimension: 900,
     quality: 88,

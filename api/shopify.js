@@ -1,4 +1,7 @@
 const SHOPIFY_STOREFRONT_API_VERSION = "2024-01";
+// The browser's largest operation is a few KB; anything far beyond that is not ours.
+const MAX_QUERY_CHARS = 16_000;
+const MAX_VARIABLES_CHARS = 16_000;
 
 function normalizeStoreDomain(value) {
   return String(value || "")
@@ -22,10 +25,10 @@ export default async function handler(req, res) {
     return;
   }
 
+  // The store comes from server configuration only. Never take it from the
+  // request: that would send the Storefront token to a host the caller names.
   const storeDomain = normalizeStoreDomain(
-    process.env.SHOPIFY_STORE_URL ||
-      process.env.SHOPIFY_STORE_DOMAIN ||
-      req.body?.storeDomain,
+    process.env.SHOPIFY_STORE_URL || process.env.SHOPIFY_STORE_DOMAIN,
   );
   const accessToken = String(process.env.SHOPIFY_STOREFRONT_TOKEN || "").trim();
 
@@ -39,6 +42,14 @@ export default async function handler(req, res) {
 
   if (typeof query !== "string" || query.trim() === "") {
     res.status(400).json({ error: "Missing GraphQL query" });
+    return;
+  }
+
+  if (
+    query.length > MAX_QUERY_CHARS ||
+    JSON.stringify(variables ?? null).length > MAX_VARIABLES_CHARS
+  ) {
+    res.status(413).json({ error: "GraphQL request too large" });
     return;
   }
 

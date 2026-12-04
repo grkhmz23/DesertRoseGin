@@ -9,16 +9,34 @@
     <link rel="apple-touch-icon" href="/favicon.png" />
     <script>
       window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({
-        event: "consent_default",
-        ad_storage: "denied",
-        ad_user_data: "denied",
-        ad_personalization: "denied",
-        analytics_storage: "denied",
-        functionality_storage: "granted",
-        personalization_storage: "denied",
-        security_storage: "granted"
+      function gtag(){dataLayer.push(arguments);}
+      // Google consent mode: everything non-essential is denied until the
+      // visitor chooses in the cookie banner. This must run before
+      // gtag('config') below, or GA4 sets its cookies on the first hit.
+      gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'denied',
+        functionality_storage: 'granted',
+        personalization_storage: 'denied',
+        security_storage: 'granted'
       });
+      // A returning visitor's stored choice applies before the first hit.
+      // Keep the key and field names in step with client/src/lib/analytics.ts.
+      try {
+        var storedConsent = JSON.parse(localStorage.getItem('desert-rose-cookie-consent') || 'null');
+        if (storedConsent) {
+          var marketing = storedConsent.marketing ? 'granted' : 'denied';
+          gtag('consent', 'update', {
+            analytics_storage: storedConsent.analytics ? 'granted' : 'denied',
+            ad_storage: marketing,
+            ad_user_data: marketing,
+            ad_personalization: marketing,
+            personalization_storage: marketing
+          });
+        }
+      } catch (e) {}
       window.trackEvent = function (eventName, payload) {
         window.dataLayer.push({
           event: eventName,
@@ -38,8 +56,6 @@
     <!-- Google tag (gtag.js) - GA4 -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-H06G82Z5EM"></script>
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       gtag('config', 'G-H06G82Z5EM');
     </script>
@@ -47,8 +63,5 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=1848517245838002&ev=PageView&noscript=1"
-    /></noscript>
   </body>
 </html>

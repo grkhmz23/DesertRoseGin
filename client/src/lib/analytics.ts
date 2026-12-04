@@ -10,6 +10,8 @@ export type ConsentState = {
 declare global {
   interface Window {
     dataLayer: Array<Record<string, unknown>>;
+    /** Defined by the inline Google tag snippet in client/index.html. */
+    gtag?: (...args: unknown[]) => void;
     trackEvent?: (eventName: string, payload?: Record<string, unknown>) => void;
     fbq?:
       | ((
@@ -116,6 +118,19 @@ export function applyConsentState(state: Omit<ConsentState, "updatedAt"> | Conse
     personalization_storage: state.marketing ? "granted" : "denied",
     security_storage: "granted",
   });
+
+  // The dataLayer event above is not read by gtag.js; consent mode only
+  // changes through the gtag('consent', ...) command.
+  if (typeof window.gtag === "function") {
+    const marketing = state.marketing ? "granted" : "denied";
+    window.gtag("consent", "update", {
+      analytics_storage: state.analytics ? "granted" : "denied",
+      ad_storage: marketing,
+      ad_user_data: marketing,
+      ad_personalization: marketing,
+      personalization_storage: marketing,
+    });
+  }
 
   if (state.marketing) {
     injectMetaPixelScript();
