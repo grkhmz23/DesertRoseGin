@@ -11,8 +11,6 @@ import type {
 } from "../../../../shared/shopify-schema";
 import { STORE_COUNTRY } from "../currency";
 
-const SHOPIFY_STORE_DOMAIN = import.meta.env.VITE_SHOPIFY_STORE_DOMAIN || "";
-
 /**
  * Everything the app needs about a cart, shared by every cart query so the
  * shapes cannot drift apart.
@@ -84,19 +82,14 @@ interface GraphQLResponse<T> {
 }
 
 class ShopifyClient {
-  private storeDomain: string;
-
-  constructor() {
-    this.storeDomain = SHOPIFY_STORE_DOMAIN;
-  }
-
   private async graphql<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
     const response = await fetch("/api/shopify", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ query, variables, storeDomain: this.storeDomain }),
+      // The proxy decides the store from its own configuration.
+      body: JSON.stringify({ query, variables }),
     });
 
     if (!response.ok) {
