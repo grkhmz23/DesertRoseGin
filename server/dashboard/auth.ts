@@ -36,7 +36,13 @@ export function login(req: Request, res: Response) {
   // Same-origin JSON requests only; do not trust a forwarded host supplied by a client.
   if (!req.headers['content-type']?.toLowerCase().startsWith('application/json')) return res.status(415).json({ error: 'Use a JSON request.' });
   const origin = req.headers.origin;
-  if (origin && new URL(origin).host !== req.headers.host) return res.status(403).json({ error: 'Request blocked.' });
+  if (origin) {
+    // A malformed Origin (including the literal "null" sent by sandboxed or
+    // privacy-redirected requests) is refused, not treated as a server fault.
+    let originHost = '';
+    try { originHost = new URL(origin).host; } catch { /* stays empty */ }
+    if (originHost !== req.headers.host) return res.status(403).json({ error: 'Request blocked.' });
+  }
   const now = Date.now();
   for (const [key, value] of attempts) if (value.expires < now) attempts.delete(key);
   const ip = process.env.VERCEL ? String(req.headers['x-forwarded-for'] || req.ip).split(',')[0] : req.ip || 'local';

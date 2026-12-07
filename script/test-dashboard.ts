@@ -46,6 +46,17 @@ test('origin and non-JSON requests are rejected', () => {
   const first = response(); login(req, first.res); assert.equal(first.result.code, 403);
   delete req.headers['content-type']; const second = response(); login(req, second.res); assert.equal(second.result.code, 415);
 });
+test('a malformed or null Origin is refused with 403, not a server error', () => {
+  for (const origin of ['null', 'not a url']) {
+    const req = request({ mode: 'reviewer', password: process.env.DASHBOARD_REVIEW_PASSWORD }); req.headers.origin = origin;
+    const { res, result } = response(); login(req, res);
+    assert.equal(result.code, 403); assert.equal(result.headers['Set-Cookie'], undefined);
+  }
+});
+test('a same-origin Origin header still signs in', () => {
+  const req = request({ mode: 'reviewer', password: process.env.DASHBOARD_REVIEW_PASSWORD }); req.headers.origin = 'http://localhost';
+  const { res, result } = response(); login(req, res); assert.equal(result.code, 200);
+});
 test('anonymous report endpoint returns 401 and never caches private data', async () => {
   const req = request(); req.method = 'GET'; req.query = { action: 'reports' };
   const { res, result } = response(); await handler(req, res);
